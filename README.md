@@ -48,7 +48,7 @@ OPPO Sans is not included: its licence does not allow redistribution. Download i
 - File-type and trash icons: `build_files.py`
 - Shell (panel, control center, dock, notifications): `theme/gnome-shell-coloros.css`
 - GTK apps: `theme/gtk4.css`, `theme/gtk3.css`
-- Blur strength, see-through level and app list: top of the blur section in `coloros.py`
+- Blur strength and dock colour: top of the blur section in `coloros.py`
 - Cursor shapes, colours, size (`SCALE`): `build_cursors.py`
 - Wallpaper: `build_wallpaper.py`
 - Terminal colours: `ghostty/ColorOS-Dark`

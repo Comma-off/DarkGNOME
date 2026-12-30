@@ -81,8 +81,6 @@ WALLPAPER = f'{HOME}/.local/share/backgrounds/{NAME}.png'
 BLUR_ID = 'blur-my-shell@aunetx'
 BLUR_PATH = '/org/gnome/shell/extensions/blur-my-shell/'
 # Live blur: whatever is behind (windows included) shows through, blurred.
-BLUR_APP_OPACITY = 225      # of 255; how solid the listed app windows are
-BLUR_APPS = [f'org.gnome.{n}' for n in ['Nautilus', 'Settings', 'Software', 'TextEditor', 'Calculator', 'Calendar', 'clocks', 'Weather', 'Contacts', 'SystemMonitor', 'tweaks', 'DiskUtility', 'baobab', 'Characters', 'Logs', 'font-viewer']] + ['com.mattjakeman.ExtensionManager']
 BLUR_RADIUS = 80            # higher = blurrier (Blur my Shell's default is 30)
 
 DOCK_BLUR_RADIUS = 110      # the dock gets a bit more
@@ -115,11 +113,6 @@ BLUR = {
     'popup/quick-settings-corner-radius': '40', 'popup/menu-corner-radius': '28',
     'popup/calendar-corner-radius': '28', 'popup/notification-corner-radius': '28',
     'popup/dialog-corner-radius': '32', 'popup/osd-corner-radius': '32',
-    'applications/blur': 'true', 'applications/enable-all': 'false', 'applications/static-blur': 'false',
-    'applications/whitelist': str(BLUR_APPS), 'applications/opacity': str(BLUR_APP_OPACITY),
-    'applications/dynamic-opacity': 'false', 'applications/corner-radius': '24',
-    'applications/blur-menus': 'false', 'applications/pipeline': "'pipeline_default'",
-    'applications/pipeline-auto-mode': 'false',
     'lockscreen/pipeline': "'pipeline_default'",
     # Blur my Shell's own tint: 0 light, 1 dark
     'popup/style-popup': '0' if LIGHT else '1', 'dash-to-dock/style-dash-to-dock': '0' if LIGHT else '1',
@@ -140,6 +133,10 @@ def blur_apply(prev):
     for k in ['pipelines', *BLUR]:
         if k not in saved:
             saved[k] = dconf('read', BLUR_PATH + k)
+    # earlier versions blurred app windows: hand those settings back
+    for k in [k for k in saved if k.startswith('applications/')]:
+        v = saved.pop(k)
+        dconf(*(('write', BLUR_PATH + k, v) if v else ('reset', BLUR_PATH + k)))
     # our own pipelines, added next to the ones already there
     mine = ', '.join(OWN_PIPELINES)
     old = saved['pipelines']
