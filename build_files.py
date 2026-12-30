@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 comma
 """File-type icons (flat pages) and the background-less trash can, as SVG."""
 PAGE = ('<path d="M100 76 q0-44 44-44 h156 l112 112 v292 q0 44-44 44 H144 q-44 0-44-44 Z" fill="#eef0f4"/>'
         '<path d="M300 32 l112 112 h-76 q-36 0-36-36 Z" fill="#c3c7d1"/>')

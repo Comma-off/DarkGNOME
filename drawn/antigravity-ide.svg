@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma -->
 <defs><linearGradient id="a" gradientUnits="userSpaceOnUse" x1="96" y1="0" x2="416" y2="0">
 <stop offset="0" stop-color="#2f7df6"/><stop offset="0.2" stop-color="#2f7df6"/><stop offset="0.2" stop-color="#21c3a0"/><stop offset="0.36" stop-color="#21c3a0"/><stop offset="0.36" stop-color="#9bd93c"/><stop offset="0.5" stop-color="#9bd93c"/><stop offset="0.5" stop-color="#ffc22e"/><stop offset="0.64" stop-color="#ffc22e"/><stop offset="0.64" stop-color="#ff5a45"/><stop offset="0.8" stop-color="#ff5a45"/><stop offset="0.8" stop-color="#3d7eff"/><stop offset="1" stop-color="#3d7eff"/></linearGradient></defs>
 <path d="M100 396 C164 396 172 108 256 108 C340 108 348 396 412 396 C372 396 336 268 256 268 C176 268 140 396 100 396 Z" fill="url(#a)" stroke="url(#a)" stroke-width="28" stroke-linejoin="round"/>

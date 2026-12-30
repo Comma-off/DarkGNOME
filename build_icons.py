@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 comma
 """Build the ColorOS-Dark icon theme from each installed app's own icon.
 Re-run after installing apps. Tweak the tables below and re-run to change looks."""
 import configparser, glob, io, os, re

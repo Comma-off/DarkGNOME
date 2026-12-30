@@ -2,13 +2,14 @@
 
 A ColorOS-inspired dark look for GNOME: GTK and Shell theme, rounded-square icons built
 from the apps you have installed, hand-drawn core and file icons, a cursor, a wallpaper,
-a Ghostty colour theme and Blur my Shell settings.
+Ghostty and Kvantum themes, and Blur my Shell settings.
 
 Unofficial fan project, not affiliated with or endorsed by OPPO or any app vendor.
 App names and logos belong to their owners.
 
 ![Wallpaper](wallpaper-preview.png)
 ![Cursors](cursors-preview.png)
+![Qt apps with the Kvantum theme](kvantum-preview.png)
 
 ## Requirements
 
@@ -19,6 +20,7 @@ Made on Fedora with GNOME 51.
 - MoreWaita icon theme (source of the Discord glyph, and the icon fallback)
 - The User Themes extension
 - Optional: Blur my Shell, Ghostty, the Inter font
+- For Qt apps: Kvantum, selected as the Qt style (for example in qt5ct / qt6ct)
 
 ## Use
 
@@ -26,8 +28,8 @@ Made on Fedora with GNOME 51.
     ./coloros.py apply    # switch to it
     ./coloros.py revert   # restore what you had before
 
-`apply` replaces your `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` and changes GNOME, Ghostty
-and Blur my Shell settings. The previous values are saved first and `revert` restores them.
+`apply` replaces your `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` and changes GNOME, Ghostty,
+Kvantum and Blur my Shell settings. The previous values are saved first and `revert` restores them.
 
 ### Font (optional)
 
@@ -47,3 +49,10 @@ OPPO Sans is not included: its licence does not allow redistribution. Download i
 - Cursor shapes, colours, size (`SCALE`): `build_cursors.py`
 - Wallpaper: `build_wallpaper.py`
 - Terminal colours: `ghostty/ColorOS-Dark`
+- Qt widgets: `build_kvantum.py`
+
+## License
+
+Copyright (C) 2026 comma. Licensed under the GNU General Public License, version 2 or (at your option) any later
+version; see [LICENSE](LICENSE). This covers the code and artwork in this repository, not other
+companies' names, logos or fonts.

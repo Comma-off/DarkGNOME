@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 comma
 background = #111215
 foreground = #eef0f4
 cursor-color = #3d7eff

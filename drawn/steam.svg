@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma -->
 <!-- the arm runs off the left edge; the tile's squircle trims it -->
 <g fill="#2f8ef0">
 <path d="M-20 226 L214 322 L172 424 L-20 345 Z"/>

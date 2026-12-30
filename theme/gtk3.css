@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma */
 /* ColorOS Dark for GTK3 (on top of adw-gtk3-dark) */
 @import url("file:///usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css");
 @define-color accent_bg_color #3d7eff;

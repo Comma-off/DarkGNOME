@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 comma
 """coloros.py build | apply | revert | font <OPPO_Sans zip>"""
 import glob, json, os, re, shutil, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -146,6 +148,31 @@ def blur_revert(prev):
     if not prev['blur_enabled']:
         subprocess.run(['gnome-extensions', 'disable', BLUR_ID], check=True)
 
+KVANTUM = f'{HOME}/.config/Kvantum/kvantum.kvconfig'
+
+def kvantum_apply(prev):
+    """Select our Kvantum theme, remembering the previous file."""
+    old = open(KVANTUM).read() if os.path.isfile(KVANTUM) else None
+    if 'kvantum' not in prev:
+        prev['kvantum'] = old
+    text = old or '[General]\n'
+    if re.search(r'^theme=', text, re.M):
+        text = re.sub(r'^theme=.*$', f'theme={NAME}', text, count=1, flags=re.M)
+    elif '[General]' in text:
+        text = text.replace('[General]', f'[General]\ntheme={NAME}', 1)
+    else:
+        text = f'[General]\ntheme={NAME}\n' + text
+    os.makedirs(os.path.dirname(KVANTUM), exist_ok=True)
+    open(KVANTUM, 'w').write(text)
+
+def kvantum_revert(prev):
+    if 'kvantum' not in prev:
+        return
+    if prev['kvantum'] is not None:
+        open(KVANTUM, 'w').write(prev['kvantum'])
+    elif os.path.isfile(KVANTUM):
+        os.remove(KVANTUM)
+
 def gs(*args):
     env = dict(os.environ)
     if 'user-theme' in args[1] and UT:
@@ -170,6 +197,7 @@ def build():
     subprocess.run([sys.executable, f'{HERE}/build_icons.py'], check=True)
     subprocess.run([sys.executable, f'{HERE}/build_cursors.py'], check=True)
     subprocess.run([sys.executable, f'{HERE}/build_wallpaper.py'], check=True)
+    subprocess.run([sys.executable, f'{HERE}/build_kvantum.py'], check=True)
     subprocess.run(['gtk-update-icon-cache', '-f', f'{HOME}/.local/share/icons/{NAME}'], capture_output=True)
 
 def apply():
@@ -188,6 +216,7 @@ def apply():
     if 'ghostty' not in prev:
         prev['ghostty'] = old
         json.dump(prev, open(saved, 'w'), indent=1)
+    kvantum_apply(prev)
     blur_apply(prev)
     json.dump(prev, open(saved, 'w'), indent=1)
     # libadwaita ignores gtk-theme, so load the theme from the user stylesheet
@@ -209,6 +238,7 @@ def revert():
             open(p, 'w').write(text)
     if 'ghostty' in prev:
         ghostty_theme(prev['ghostty'])
+    kvantum_revert(prev)
     blur_revert(prev)
     for s, k, v in prev['keys']:
         gs('set', s, k, v.strip("'"))

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 comma
 """ColorOS-style wallpaper: flowing layered waves. Edit WAVES and re-run."""
 import os
 import numpy as np
