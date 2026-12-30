@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 comma
-"""coloros.py build|apply [dark|light]  |  toggle  |  revert  |  font <OPPO_Sans zip>"""
+"""coloros.py build|apply [dark|light]  |  toggle  |  revert  |  font <OPPO_Sans zip path>"""
 import glob, json, os, re, shutil, subprocess, sys, time, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser('~')
