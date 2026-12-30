@@ -43,3 +43,9 @@ switch:checked { background-color: #3d7eff; }
 switch > slider { background-color: #ffffff; }
 scale > trough { min-height: 8px; border-radius: 999px; }
 scale > trough > highlight { border-radius: 999px; }
+
+/* Blurred sidebar in Files (the one window with the .view class): the window itself is clear,
+   the file view is painted solid again, and Blur my Shell blurs what shows through the sidebar. */
+window.background.view { background-color: transparent; }
+window.background.view .content-pane { background-color: @view_bg_color; }
+window.background.view .sidebar-pane { background-color: alpha(@sidebar_bg_color, .60); }

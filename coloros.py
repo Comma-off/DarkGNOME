@@ -81,6 +81,7 @@ WALLPAPER = f'{HOME}/.local/share/backgrounds/{NAME}.png'
 BLUR_ID = 'blur-my-shell@aunetx'
 BLUR_PATH = '/org/gnome/shell/extensions/blur-my-shell/'
 # Live blur: whatever is behind (windows included) shows through, blurred.
+SIDEBAR_APPS = ['org.gnome.Nautilus']     # apps whose sidebar theme/gtk4.css leaves clear
 BLUR_RADIUS = 80            # higher = blurrier (Blur my Shell's default is 30)
 
 DOCK_BLUR_RADIUS = 110      # the dock gets a bit more
@@ -114,6 +115,12 @@ BLUR = {
     'popup/calendar-corner-radius': '28', 'popup/notification-corner-radius': '28',
     'popup/dialog-corner-radius': '32', 'popup/osd-corner-radius': '32',
     'lockscreen/pipeline': "'pipeline_default'",
+    # sidebar blur: windows stay fully opaque, so only the parts the theme leaves clear show it
+    'applications/blur': 'true', 'applications/enable-all': 'false', 'applications/static-blur': 'false',
+    'applications/whitelist': str(SIDEBAR_APPS), 'applications/opacity': '255',
+    'applications/dynamic-opacity': 'false', 'applications/corner-radius': '24',
+    'applications/blur-menus': 'false', 'applications/pipeline': "'pipeline_default'",
+    'applications/pipeline-auto-mode': 'false',
     # Blur my Shell's own tint: 0 light, 1 dark
     'popup/style-popup': '0' if LIGHT else '1', 'dash-to-dock/style-dash-to-dock': '0' if LIGHT else '1',
     'overview/style-components': '0' if LIGHT else '1', 'appfolder/style-dialogs': '0' if LIGHT else '1',
@@ -133,10 +140,6 @@ def blur_apply(prev):
     for k in ['pipelines', *BLUR]:
         if k not in saved:
             saved[k] = dconf('read', BLUR_PATH + k)
-    # earlier versions blurred app windows: hand those settings back
-    for k in [k for k in saved if k.startswith('applications/')]:
-        v = saved.pop(k)
-        dconf(*(('write', BLUR_PATH + k, v) if v else ('reset', BLUR_PATH + k)))
     # our own pipelines, added next to the ones already there
     mine = ', '.join(OWN_PIPELINES)
     old = saved['pipelines']
