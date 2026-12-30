@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""coloros.py build | apply | revert | font <OPPO_Sans zip>"""
+import glob, json, os, re, shutil, subprocess, sys, zipfile
+HERE = os.path.dirname(os.path.abspath(__file__))
+HOME = os.path.expanduser('~')
+NAME = 'ColorOS-Dark'
+THEME = f'{HOME}/.themes/{NAME}'
+STATE = f'{HOME}/.local/state/coloros-theme'
+GTK = [f'{HOME}/.config/gtk-4.0/gtk.css', f'{HOME}/.config/gtk-3.0/gtk.css']
+UT = [p for p in (f'{HOME}/.local/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/schemas',
+                  '/usr/share/gnome-shell/extensions/user-theme@gnome-shell-extensions.gcampax.github.com/schemas')
+      if os.path.isdir(p)]
+KEYS = [('org.gnome.desktop.interface', 'gtk-theme', NAME),
+        ('org.gnome.desktop.interface', 'icon-theme', NAME),
+        ('org.gnome.desktop.interface', 'accent-color', 'blue'),
+        ('org.gnome.desktop.interface', 'cursor-theme', 'ColorOS-Cursor'),
+        ('org.gnome.desktop.background', 'picture-uri', f'file://{HOME}/.local/share/backgrounds/{NAME}.png'),
+        ('org.gnome.desktop.background', 'picture-uri-dark', f'file://{HOME}/.local/share/backgrounds/{NAME}.png'),
+        ('org.gnome.desktop.background', 'picture-options', 'zoom'),
+        ('org.gnome.shell.extensions.user-theme', 'name', NAME)]
+
+FONT_DIR = f'{HOME}/.local/share/fonts/OPPOSans'   # per OPPO's licence, never redistributed
+
+def font_family():
+    files = sorted(glob.glob(f'{FONT_DIR}/*.[ot]tf'))
+    if not files:
+        return None
+    out = subprocess.run(['fc-scan', '--format', '%{family[0]}\\n', *files], capture_output=True, text=True).stdout
+    names = [n for n in out.splitlines() if n]
+    return min(names, key=len) if names else None
+
+def keys():
+    family = font_family()
+    if not family:
+        return KEYS
+    return KEYS + [('org.gnome.desktop.interface', 'font-name', f'{family} 10'),
+                   ('org.gnome.desktop.interface', 'document-font-name', f'{family} 10')]
+
+def font(path):
+    if not os.path.isfile(path):
+        sys.exit(f'{path} does not exist yet - download it from https://www.coloros.com/article/A00000074/ first')
+    os.makedirs(FONT_DIR, exist_ok=True)
+    with zipfile.ZipFile(path) as z:
+        for info in z.infolist():
+            name = os.path.basename(info.filename)
+            if name.lower().endswith(('.ttf', '.otf')) and not name.startswith('.'):
+                with z.open(info) as src, open(f'{FONT_DIR}/{name}', 'wb') as dst:
+                    shutil.copyfileobj(src, dst)
+    subprocess.run(['fc-cache', '-f', FONT_DIR], check=True)
+    if not font_family():
+        sys.exit('No font files found in ' + path)
+    print('installed', font_family())
+    apply()
+
+GHOSTTY = f'{HOME}/.config/ghostty/config'
+THEME_LINE = re.compile(r'^theme\s*=.*$', re.M)
+
+def ghostty_theme(line):
+    """Swap the `theme =` line in Ghostty's config (None removes it); returns the old one."""
+    text = open(GHOSTTY).read() if os.path.isfile(GHOSTTY) else ''
+    found = THEME_LINE.search(text)
+    if found:
+        text = text[:found.start()] + (line or '') + text[found.end():]
+    elif line:
+        text = text.rstrip('\n') + '\n' + line + '\n'
+    os.makedirs(os.path.dirname(GHOSTTY), exist_ok=True)
+    open(GHOSTTY, 'w').write(text)
+    return found.group(0) if found else None
+
+WALLPAPER = f'{HOME}/.local/share/backgrounds/{NAME}.png'
+
+BLUR_ID = 'blur-my-shell@aunetx'
+BLUR_PATH = '/org/gnome/shell/extensions/blur-my-shell/'
+# Live blur: whatever is behind (windows included) shows through, blurred.
+BLUR_APP_OPACITY = 225      # of 255; how solid the listed app windows are
+BLUR_APPS = [f'org.gnome.{n}' for n in ['Nautilus', 'Settings', 'Software', 'TextEditor', 'Calculator', 'Calendar', 'clocks', 'Weather', 'Contacts', 'SystemMonitor', 'tweaks', 'DiskUtility', 'baobab', 'Characters', 'Logs', 'font-viewer']] + ['com.mattjakeman.ExtensionManager']
+BLUR_RADIUS = 80            # higher = blurrier (Blur my Shell's default is 30)
+
+DOCK_BLUR_RADIUS = 110      # the dock gets a bit more
+
+def pipeline(name, effects):
+    return f"'{name}': {{'name': <'{name}'>, 'effects': <[{', '.join(effects)}]>}}"
+
+def kawase(tag, radius=BLUR_RADIUS):
+    return (f"<{{'type': <'dual_kawase_blur'>, 'id': <'effect_{tag}'>, "
+            f"'params': <{{'unscaled_radius': <{radius}>, 'brightness': <0.65>}}>}}>")
+
+OWN_PIPELINES = [
+    pipeline('pipeline_coloros', [kawase('coloros')]),
+    pipeline('pipeline_coloros_dock', [kawase('coloros_dock', DOCK_BLUR_RADIUS),
+        "<{'type': <'color'>, 'id': <'effect_coloros_tint'>, 'params': <{'color': <(0.12, 0.12, 0.13, 0.35)>}>}>"]),
+]
+
+BLUR = {
+    'panel/blur': 'true', 'panel/static-blur': 'false', 'panel/override-background': 'true',
+    'panel/pipeline': "'pipeline_default'",
+    'dash-to-dock/blur': 'true', 'dash-to-dock/static-blur': 'false', 'dash-to-dock/override-background': 'true',
+    'dash-to-dock/pipeline': "'pipeline_dock'",
+    'overview/blur': 'true', 'overview/pipeline': "'pipeline_default'",
+    'appfolder/blur': 'true', 'appfolder/pipeline': "'pipeline_default'",
+    'popup/blur': 'true', 'popup/static-blur': 'false', 'popup/override-background': 'true',
+    'popup/preserve-shell-theme': 'false', 'popup/pipeline': "'pipeline_default'",
+    'popup/quick-settings-corner-radius': '40', 'popup/menu-corner-radius': '28',
+    'popup/calendar-corner-radius': '28', 'popup/notification-corner-radius': '28',
+    'popup/dialog-corner-radius': '32', 'popup/osd-corner-radius': '32',
+    'applications/blur': 'true', 'applications/enable-all': 'false', 'applications/static-blur': 'false',
+    'applications/whitelist': str(BLUR_APPS), 'applications/opacity': str(BLUR_APP_OPACITY),
+    'applications/dynamic-opacity': 'false', 'applications/corner-radius': '24',
+    'applications/blur-menus': 'false', 'applications/pipeline': "'pipeline_default'",
+    'applications/pipeline-auto-mode': 'false',
+    'lockscreen/pipeline': "'pipeline_default'",
+}
+
+def dconf(*args):
+    return subprocess.run(['dconf', *args], check=True, capture_output=True, text=True).stdout.strip()
+
+def blur_installed():
+    return any(os.path.isdir(f'{d}/gnome-shell/extensions/{BLUR_ID}') for d in (f'{HOME}/.local/share', '/usr/share'))
+
+def blur_apply(prev):
+    """Remember what was there, then enable and configure Blur my Shell (if installed)."""
+    if not blur_installed():
+        return print('Blur my Shell is not installed; skipping blur')
+    saved = prev.setdefault('blur', {})
+    for k in ['pipelines', *BLUR]:
+        if k not in saved:
+            saved[k] = dconf('read', BLUR_PATH + k)
+    # our own pipelines, added next to the ones already there
+    mine = ', '.join(OWN_PIPELINES)
+    old = saved['pipelines']
+    dconf('write', BLUR_PATH + 'pipelines', f'{old[:-1]}, {mine}}}' if old else
+          '{' + pipeline('pipeline_default', [kawase('default')]) + ', ' + mine + '}')
+    if 'blur_enabled' not in prev:
+        prev['blur_enabled'] = BLUR_ID in gs('get', 'org.gnome.shell', 'enabled-extensions')
+    for k, v in BLUR.items():
+        if k.endswith('/pipeline'):
+            v = "'pipeline_coloros_dock'" if k.startswith('dash-to-dock') else "'pipeline_coloros'"
+        dconf('write', BLUR_PATH + k, v)
+    subprocess.run(['gnome-extensions', 'enable', BLUR_ID], check=True)
+
+def blur_revert(prev):
+    if 'blur' not in prev:
+        return
+    for k, v in prev['blur'].items():
+        dconf(*(('write', BLUR_PATH + k, v) if v else ('reset', BLUR_PATH + k)))
+    if not prev['blur_enabled']:
+        subprocess.run(['gnome-extensions', 'disable', BLUR_ID], check=True)
+
+def gs(*args):
+    env = dict(os.environ)
+    if 'user-theme' in args[1] and UT:
+        env['GSETTINGS_SCHEMA_DIR'] = UT[0]
+    return subprocess.run(['gsettings', *args], env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+def build():
+    for d in ('gnome-shell', 'gtk-3.0', 'gtk-4.0'):
+        os.makedirs(f'{THEME}/{d}', exist_ok=True)
+    base = subprocess.run(['gresource', 'extract', '/usr/share/gnome-shell/gnome-shell-theme.gresource',
+                           '/org/gnome/shell/theme/gnome-shell-dark.css'],
+                          check=True, capture_output=True, text=True).stdout
+    open(f'{THEME}/gnome-shell/gnome-shell.css', 'w').write(
+        base + open(f'{HERE}/theme/gnome-shell-coloros.css').read())
+    for v, src in (('3', 'gtk3.css'), ('4', 'gtk4.css')):
+        for f in ('gtk.css', 'gtk-dark.css'):
+            shutil.copy(f'{HERE}/theme/{src}', f'{THEME}/gtk-{v}.0/{f}')
+    os.makedirs(f'{HOME}/.config/ghostty/themes', exist_ok=True)
+    shutil.copy(f'{HERE}/ghostty/{NAME}', f'{HOME}/.config/ghostty/themes/{NAME}')
+    open(f'{THEME}/index.theme', 'w').write(
+        f'[Desktop Entry]\nType=X-GNOME-Metatheme\nName={NAME}\n\n[X-GNOME-Metatheme]\nGtkTheme={NAME}\nIconTheme={NAME}\n')
+    subprocess.run([sys.executable, f'{HERE}/build_icons.py'], check=True)
+    subprocess.run([sys.executable, f'{HERE}/build_cursors.py'], check=True)
+    subprocess.run([sys.executable, f'{HERE}/build_wallpaper.py'], check=True)
+    subprocess.run(['gtk-update-icon-cache', '-f', f'{HOME}/.local/share/icons/{NAME}'], capture_output=True)
+
+def apply():
+    os.makedirs(STATE, exist_ok=True)
+    saved = f'{STATE}/previous.json'
+    if not os.path.exists(saved):          # only the first time, so revert stays correct
+        prev = {'keys': [[s, k, gs('get', s, k)] for s, k, _ in keys()], 'css': {}}
+        for p in GTK:
+            prev['css'][p] = open(p).read() if os.path.isfile(p) else None
+        json.dump(prev, open(saved, 'w'), indent=1)
+    prev = json.load(open(saved))          # remember settings added by later versions too
+    known = {(s, k) for s, k, _ in prev['keys']}
+    prev['keys'] += [[s, k, gs('get', s, k)] for s, k, _ in keys() if (s, k) not in known]
+    json.dump(prev, open(saved, 'w'), indent=1)
+    old = ghostty_theme(f'theme = {NAME}')
+    if 'ghostty' not in prev:
+        prev['ghostty'] = old
+        json.dump(prev, open(saved, 'w'), indent=1)
+    blur_apply(prev)
+    json.dump(prev, open(saved, 'w'), indent=1)
+    # libadwaita ignores gtk-theme, so load the theme from the user stylesheet
+    for p, v in zip(GTK, ('4', '3')):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, 'w').write(f'@import url("file://{THEME}/gtk-{v}.0/gtk.css"); /* {NAME} */\n')
+    for s, k, v in keys():
+        if k in ('name', 'icon-theme', 'cursor-theme'):
+            gs('set', s, k, '')            # force a reload on re-apply
+        gs('set', s, k, v)
+
+def revert():
+    saved = f'{STATE}/previous.json'
+    prev = json.load(open(saved))
+    for p, text in prev['css'].items():
+        if text is None:
+            os.path.exists(p) and os.remove(p)
+        else:
+            open(p, 'w').write(text)
+    if 'ghostty' in prev:
+        ghostty_theme(prev['ghostty'])
+    blur_revert(prev)
+    for s, k, v in prev['keys']:
+        gs('set', s, k, v.strip("'"))
+    os.remove(saved)
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd == 'font' and len(sys.argv) == 3:
+        sys.exit(font(sys.argv[2]))
+    if cmd not in ('build', 'apply', 'revert'):
+        sys.exit(__doc__)
+    {'build': build, 'apply': apply, 'revert': revert}[cmd]()

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- the arm runs off the left edge; the tile's squircle trims it -->
+<g fill="#2f8ef0">
+<path d="M-20 226 L214 322 L172 424 L-20 345 Z"/>
+<circle cx="214" cy="364" r="68"/>
+<path d="M162 320 L268 171 L405 233 L272 394 Z"/>
+<circle cx="332" cy="182" r="106"/>
+</g>
+<circle cx="332" cy="182" r="68" fill="#26282e"/><circle cx="332" cy="182" r="44" fill="#2f8ef0"/>
+<circle cx="214" cy="364" r="42" fill="none" stroke="#26282e" stroke-width="17"/>
+<path d="M150 337 L207 361" stroke="#2f8ef0" stroke-width="56"/>
+</svg>

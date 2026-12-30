@@ -1,0 +1,44 @@
+/* ColorOS Dark for libadwaita / GTK4 */
+@define-color accent_bg_color #3d7eff;
+@define-color accent_color #7aa7ff;
+@define-color accent_fg_color #ffffff;
+@define-color window_bg_color #111215;
+@define-color window_fg_color #eef0f4;
+@define-color view_bg_color #15161a;
+@define-color view_fg_color #eef0f4;
+@define-color headerbar_bg_color #111215;
+@define-color headerbar_backdrop_color #111215;
+@define-color headerbar_fg_color #eef0f4;
+@define-color sidebar_bg_color #1a1b20;
+@define-color sidebar_backdrop_color #1a1b20;
+@define-color secondary_sidebar_bg_color #16171b;
+@define-color card_bg_color #202126;
+@define-color dialog_bg_color #222328;
+@define-color popover_bg_color #2a2b31;
+@define-color thumbnail_bg_color #2a2b31;
+
+:root {
+  --accent-bg-color: #3d7eff; --accent-color: #7aa7ff; --accent-fg-color: #ffffff;
+  --window-bg-color: #111215; --window-fg-color: #eef0f4;
+  --view-bg-color: #15161a; --view-fg-color: #eef0f4;
+  --headerbar-bg-color: #111215; --headerbar-backdrop-color: #111215;
+  --sidebar-bg-color: #1a1b20; --sidebar-backdrop-color: #1a1b20;
+  --secondary-sidebar-bg-color: #16171b;
+  --card-bg-color: #202126; --dialog-bg-color: #222328; --popover-bg-color: #2a2b31;
+  --window-radius: 24px;
+}
+window.csd { border-radius: 24px; }
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled { border-radius: 0; }
+button.text-button, button.suggested-action, button.destructive-action, button.pill { border-radius: 999px; }
+entry, spinbutton { border-radius: 16px; }
+.card, list.boxed-list, list.content, .boxed-list-separate > row { border-radius: 22px; }
+list.boxed-list > row:first-child { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+list.boxed-list > row:last-child { border-bottom-left-radius: 22px; border-bottom-right-radius: 22px; }
+popover > contents { border-radius: 22px; }
+popover.menu modelbutton { border-radius: 14px; }
+dialog sheet, floating-sheet > sheet, window.dialog.csd { border-radius: 30px; }
+.navigation-sidebar > row { border-radius: 16px; }
+switch:checked { background-color: #3d7eff; }
+switch > slider { background-color: #ffffff; }
+scale > trough { min-height: 8px; border-radius: 999px; }
+scale > trough > highlight { border-radius: 999px; }

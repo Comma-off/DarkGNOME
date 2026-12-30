@@ -1,0 +1,72 @@
+/* ===== ColorOS overrides (appended to GNOME's own dark stylesheet) ===== */
+stage { font-family: "OPPO Sans 4.0", "OPPO Sans", "Inter", sans-serif; }
+
+/* Status bar */
+#panel { background-color: rgba(10, 11, 13, 0.97); font-weight: 600; }
+#panel:overview, #panel.unlock-screen, #panel.login-screen { background-color: transparent; }
+
+/* Control center */
+.quick-settings { background-color: rgba(30, 31, 36, 0.97); border: none; border-radius: 40px; padding: 20px; }
+.quick-settings-grid { spacing-rows: 10px; spacing-columns: 10px; }
+.quick-toggle, .quick-toggle-has-menu { border-radius: 22px; min-height: 4em; }
+.quick-toggle { background-color: #373941; }
+.quick-toggle:hover, .quick-toggle:focus { background-color: #42444d; }
+.quick-toggle:checked { background-color: #3d7eff; color: #ffffff; }
+.quick-toggle:checked:hover, .quick-toggle:checked:focus { background-color: #538cff; }
+.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 22px 0 0 22px; }
+.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 22px 22px 0; }
+.quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 22px; }
+.quick-toggle-has-menu .quick-toggle-menu-button { background-color: #41434c; }
+.quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: #4b4d57; }
+.quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #538cff; color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 22px 22px 0; }
+.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 22px 0 0 22px; }
+.quick-toggle-menu { border-radius: 28px; background-color: #373941; }
+
+/* Thick ColorOS sliders */
+.quick-slider .slider { -barlevel-height: 22px; -slider-handle-radius: 11px;
+  -barlevel-background-color: #373941; -barlevel-active-background-color: #e9ebf0; color: #e9ebf0; }
+.slider { -barlevel-height: 8px; -slider-handle-radius: 9px; }
+
+/* Switches */
+.toggle-switch { width: 48px; }
+.toggle-switch:checked { background: #3d7eff; }
+.toggle-switch .handle { background: #ffffff; }
+
+/* Menus, calendar, notifications */
+.popup-menu-content, .candidate-popup-content { background-color: rgba(30, 31, 36, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 28px; padding: 8px; }
+.popup-menu-item { border-radius: 16px; }
+.quick-settings.popup-menu-content { border-radius: 40px; padding: 20px; }
+.message, .events-button, .world-clocks-button, .weather-button { background-color: #303138; border-radius: 24px; }
+.message:hover, .events-button:hover, .world-clocks-button:hover, .weather-button:hover { background-color: #3a3b43; }
+.notification-banner { background-color: rgba(44, 45, 52, 0.98); border-radius: 28px; }
+.calendar .calendar-day.calendar-today { background-color: #3d7eff; color: #ffffff; }
+
+/* Dialogs, OSD, switchers */
+.modal-dialog { background-color: #25262c; border-radius: 32px; }
+.modal-dialog .modal-dialog-button-box .modal-dialog-button { border-radius: 999px; }
+.osd-window, .switcher-list, .workspace-switcher, .resize-popup, .screenshot-ui-panel {
+  background-color: rgba(30, 31, 36, 0.95); border-radius: 32px; }
+.switcher-list .item-box { border-radius: 22px; }
+
+/* Launcher: search, folders, dock */
+.search-entry { border-radius: 999px; background-color: rgba(255, 255, 255, 0.12); }
+.overview-tile, .grid-search-result { border-radius: 26px; }
+.app-folder { border-radius: 32px; background-color: rgba(255, 255, 255, 0.10); }
+.app-folder-dialog { border-radius: 44px; background-color: rgba(30, 31, 36, 0.97); }
+.search-section-content { border-radius: 28px; }
+#dash .dash-background, #dashtodockContainer .dash-background {
+  background-color: rgba(28, 29, 34, 0.97); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 30px; }
+
+/* No second tile behind dock icons: ours already have one */
+#dash .dash-item-container .show-apps .overview-icon,
+#dash .dash-item-container .overview-tile .overview-icon,
+#dash .dash-item-container .grid-search-result .overview-icon { background-color: transparent; }
+#dash .dash-item-container .show-apps:hover .overview-icon,
+#dash .dash-item-container .overview-tile:hover .overview-icon,
+#dash .dash-item-container .show-apps:focus .overview-icon,
+#dash .dash-item-container .overview-tile:focus .overview-icon,
+#dash .dash-item-container .show-apps:checked .overview-icon { background-color: rgba(255, 255, 255, 0.10); }
+#dash .dash-item-container .show-apps:active .overview-icon,
+#dash .dash-item-container .overview-tile:active .overview-icon { background-color: rgba(255, 255, 255, 0.18); }
