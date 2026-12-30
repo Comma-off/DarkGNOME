@@ -46,6 +46,7 @@ OPPO Sans is not included: its licence does not allow redistribution. Download i
 - Colour vividness: `SATURATION` and `BRIGHTNESS` in `build_icons.py`
 - Hand-drawn app icons: `drawn/<icon-name>.svg`
 - File-type and trash icons: `build_files.py`
+- Symbolic (status bar, toolbar and sidebar) icons: hand-drawn in `build_symbolic.py`; all others are rounded and re-traced by `trace_symbolic.py` (needs `potrace`)
 - Shell (panel, control center, dock, notifications): `theme/gnome-shell-coloros.css`
 - GTK apps: `theme/gtk4.css`, `theme/gtk3.css`
 - Blur strength and dock colour: top of the blur section in `coloros.py`

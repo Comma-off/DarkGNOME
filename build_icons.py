@@ -10,6 +10,7 @@ gi.require_version('Gtk', '4.0'); gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, GdkPixbuf
 from PIL import Image, ImageChops, ImageDraw, ImageOps, ImageEnhance, ImageFilter
 from build_files import file_icons, trash
+import build_symbolic
 from variant import LIGHT, NAME
 
 HOME = os.path.expanduser('~')
@@ -347,12 +348,15 @@ def main():
         for n in names:
             save(im, 'mimetypes', n)
 
-    dirs = [f'{s}x{s}/{c}' for s in SIZES for c in ('apps', 'places', 'mimetypes')]
+    symbolic = build_symbolic.build(OUT)
+    dirs = [f'{s}x{s}/{c}' for s in SIZES for c in ('apps', 'places', 'mimetypes')] + [d for d, _ in symbolic]
     text = ['[Icon Theme]', f'Name={NAME}', 'Comment=ColorOS-style rounded-square icons',
             'Inherits=MoreWaita,Adwaita,hicolor', 'Directories=' + ','.join(dirs), '']
     for s in SIZES:
         for c, ctx in (('apps', 'Applications'), ('places', 'Places'), ('mimetypes', 'MimeTypes')):
             text += [f'[{s}x{s}/{c}]', f'Size={s}', f'Context={ctx}', 'Type=Threshold', '']
+    for _, section in symbolic:
+        text += section
     open(OUT + '/index.theme', 'w').write('\n'.join(text))
     print(len(apps), 'app icons ->', OUT)
 
