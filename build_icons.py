@@ -8,7 +8,7 @@ import numpy as np
 import gi
 gi.require_version('Gtk', '4.0'); gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, GdkPixbuf
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from build_files import file_icons, trash
 
 HOME = os.path.expanduser('~')
@@ -79,8 +79,19 @@ def centred(layer):
     c.paste(layer, ((S - layer.width) // 2, (S - layer.height) // 2), layer)
     return c
 
+# --- cartoon colours ----------------------------------------------------
+SATURATION = 1.68            # 1 = the original colours
+BRIGHTNESS = 1.09
+
+def vivid(im):
+    alpha = im.getchannel('A')
+    rgb = ImageEnhance.Color(im.convert('RGB')).enhance(SATURATION)
+    out = ImageEnhance.Brightness(rgb).enhance(BRIGHTNESS).convert('RGBA')
+    out.putalpha(alpha)
+    return out
+
 def compose(glyph):
-    out = Image.alpha_composite(BG, glyph)
+    out = Image.alpha_composite(BG, vivid(glyph))
     out.putalpha(MASK)
     return out
 
@@ -137,7 +148,7 @@ def render(name, path):
         side = min(im.size)
         im = im.crop(((im.width - side) // 2, (im.height - side) // 2,
                       (im.width + side) // 2, (im.height + side) // 2)).resize((k, k), Image.LANCZOS)
-        out = Image.alpha_composite(BG, centred(im))
+        out = Image.alpha_composite(BG, centred(vivid(im)))
         out.putalpha(MASK)
         return out
     tile = S * (1 - 2 * MARGIN)
@@ -238,11 +249,11 @@ def main():
     for n in DISCORD_NAMES:
         save(d, 'apps', n)
     for n, emblem in FOLDERS.items():
-        save(folder(emblem), 'places', n)
+        save(vivid(folder(emblem)), 'places', n)
     for n, full in (('user-trash', False), ('user-trash-full', True)):
-        save(load_svg(trash(full)), 'places', n)
+        save(vivid(load_svg(trash(full))), 'places', n)
     for drawing, names in file_icons():
-        im = load_svg(drawing)
+        im = vivid(load_svg(drawing))
         for n in names:
             save(im, 'mimetypes', n)
 

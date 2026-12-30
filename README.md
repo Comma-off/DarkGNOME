@@ -41,6 +41,7 @@ OPPO Sans is not included: its licence does not allow redistribution. Download i
 ## Tweaking
 
 - Icon shape, colours, per-app treatment: tables at the top of `build_icons.py`
+- Colour vividness: `SATURATION` and `BRIGHTNESS` in `build_icons.py`
 - Hand-drawn app icons: `drawn/<icon-name>.svg`
 - File-type and trash icons: `build_files.py`
 - Shell (panel, control center, dock, notifications): `theme/gnome-shell-coloros.css`

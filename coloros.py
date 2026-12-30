@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 comma
 """coloros.py build | apply | revert | font <OPPO_Sans zip>"""
-import glob, json, os, re, shutil, subprocess, sys, zipfile
+import glob, json, os, re, shutil, subprocess, sys, time, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser('~')
 NAME = 'ColorOS-Dark'
@@ -200,6 +200,19 @@ def build():
     subprocess.run([sys.executable, f'{HERE}/build_kvantum.py'], check=True)
     subprocess.run(['gtk-update-icon-cache', '-f', f'{HOME}/.local/share/icons/{NAME}'], capture_output=True)
 
+def reload_dock():
+    """Restart Dash to Dock (if it is on) so it redraws its icons."""
+    dock = 'dash-to-dock@micxgx.gmail.com'
+    on = subprocess.run(['gnome-extensions', 'list', '--enabled'], capture_output=True, text=True).stdout.split()
+    if dock not in on:
+        return
+    time.sleep(5)
+    subprocess.run(['gnome-extensions', 'disable', dock], check=True)
+    try:
+        time.sleep(3)
+    finally:                        # never leave the dock switched off
+        subprocess.run(['gnome-extensions', 'enable', dock], check=True)
+
 def apply():
     os.makedirs(STATE, exist_ok=True)
     saved = f'{STATE}/previous.json'
@@ -224,9 +237,14 @@ def apply():
         os.makedirs(os.path.dirname(p), exist_ok=True)
         open(p, 'w').write(f'@import url("file://{THEME}/gtk-{v}.0/gtk.css"); /* {NAME} */\n')
     for s, k, v in keys():
-        if k in ('name', 'icon-theme', 'cursor-theme'):
+        if k in ('name', 'cursor-theme'):
             gs('set', s, k, '')            # force a reload on re-apply
+        if k == 'icon-theme':
+            # reload through a real theme, with a long pause, or the dock keeps old images
+            gs('set', s, k, 'hicolor')
+            time.sleep(5)
         gs('set', s, k, v)
+    reload_dock()
 
 def revert():
     saved = f'{STATE}/previous.json'
