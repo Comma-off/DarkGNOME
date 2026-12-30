@@ -84,7 +84,7 @@ WALLPAPER = f'{HOME}/.local/share/backgrounds/{NAME}.png'
 BLUR_ID = 'blur-my-shell@aunetx'
 BLUR_PATH = '/org/gnome/shell/extensions/blur-my-shell/'
 # Live blur: whatever is behind (windows included) shows through, blurred.
-SIDEBAR_APPS = ['org.gnome.Nautilus']     # apps whose sidebar theme/gtk4.css leaves clear
+SIDEBAR_APPS = ['org.gnome.Nautilus', 'org.gnome.Settings']     # apps whose sidebar the theme leaves clear
 BLUR_RADIUS = 80            # higher = blurrier (Blur my Shell's default is 30)
 
 DOCK_BLUR_RADIUS = 110      # the dock gets a bit more
@@ -325,6 +325,44 @@ def calendar_revert(prev):
         elif os.path.isfile(CAL_ENTRY):
             os.remove(CAL_ENTRY)
 
+SETTINGS_SERVICE = f'{HOME}/.local/share/dbus-1/services/org.gnome.Settings.service'
+SETTINGS_OVERLAY = f'{HOME}/.local/share/coloros-theme/settings'
+
+def reload_dbus():
+    subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.freedesktop.DBus', '--object-path',
+                    '/org/freedesktop/DBus', '--method', 'org.freedesktop.DBus.ReloadConfig'], capture_output=True)
+
+def settings_apply(prev):
+    """Give Settings, and only Settings, an extra stylesheet for its sidebar.
+
+    Every GTK app reads the same gtk.css, so this goes in through GLib's resource overlay:
+    Settings' own style.css plus ours, switched on where D-Bus starts it."""
+    binary = shutil.which('gnome-control-center')
+    if not binary or not blur_installed():
+        return
+    own = subprocess.run(['gresource', 'extract', binary, '/org/gnome/Settings/style.css'],
+                         check=True, capture_output=True, text=True).stdout
+    os.makedirs(SETTINGS_OVERLAY, exist_ok=True)
+    open(f'{SETTINGS_OVERLAY}/style.css', 'w').write(own + '\n' + open(f'{HERE}/theme/settings.css').read())
+    old = open(SETTINGS_SERVICE).read() if os.path.isfile(SETTINGS_SERVICE) else None
+    if old is None or SETTINGS_OVERLAY not in old:
+        prev.setdefault('settings', old)
+    os.makedirs(os.path.dirname(SETTINGS_SERVICE), exist_ok=True)
+    open(SETTINGS_SERVICE, 'w').write(
+        '[D-BUS Service]\nName=org.gnome.Settings\n'
+        f'Exec=/usr/bin/env "G_RESOURCE_OVERLAYS=/org/gnome/Settings={SETTINGS_OVERLAY}" '
+        f'{binary} --gapplication-service\n')
+    reload_dbus()
+
+def settings_revert(prev):
+    if 'settings' not in prev:
+        return
+    if prev['settings'] is not None:
+        open(SETTINGS_SERVICE, 'w').write(prev['settings'])
+    elif os.path.isfile(SETTINGS_SERVICE):
+        os.remove(SETTINGS_SERVICE)
+    reload_dbus()
+
 def reload_dock():
     """Restart Dash to Dock (if it is on) so it redraws its icons."""
     dock = 'dash-to-dock@micxgx.gmail.com'
@@ -371,6 +409,7 @@ def apply():
     qt_font_apply(prev)
     blur_apply(prev)
     flatpak_apply(prev)
+    settings_apply(prev)
     json.dump(prev, open(saved, 'w'), indent=1)
     # libadwaita ignores gtk-theme, so load the theme from the user stylesheet
     for p, v in zip(GTK, ('4', '3')):
@@ -403,6 +442,7 @@ def revert():
     qt_font_revert(prev)
     blur_revert(prev)
     flatpak_revert(prev)
+    settings_revert(prev)
     calendar_revert(prev)
     if os.path.isfile(LAUNCHER):
         os.remove(LAUNCHER)

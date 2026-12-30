@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma */
+/* Blurred sidebar in Settings. Only Settings loads this (see settings_apply in coloros.py):
+   its window is clear, the panels are painted solid again, and Blur my Shell blurs the sidebar. */
+window.background:not(.dialog):not(.messagedialog) { background-color: transparent; }
+window.background .content-pane,
+navigation-split-view > navigation-view { background-color: @window_bg_color; }
+window.background .sidebar-pane { background-color: alpha(@sidebar_bg_color, .60); }
