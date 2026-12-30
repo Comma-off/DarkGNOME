@@ -173,6 +173,32 @@ def kvantum_revert(prev):
     elif os.path.isfile(KVANTUM):
         os.remove(KVANTUM)
 
+QTCT = [f'{HOME}/.config/qt{n}ct/qt{n}ct.conf' for n in (5, 6)]
+QT_FONT = re.compile(r'^general=.*$', re.M)      # [Fonts] general, not the monospace `fixed`
+
+def qt_font_apply(prev):
+    """Give Qt apps the same interface font (size and weight stay as they were)."""
+    family = font_family()
+    if not family:
+        return
+    saved = prev.setdefault('qtfont', {})
+    for p in QTCT:
+        if not os.path.isfile(p):
+            continue
+        text = open(p).read()
+        found = QT_FONT.search(text)
+        if not found:
+            continue
+        saved.setdefault(p, found.group(0))
+        line = re.sub(r'^general="[^,]*,', lambda m: f'general="{family},', found.group(0))
+        open(p, 'w').write(text[:found.start()] + line + text[found.end():])
+
+def qt_font_revert(prev):
+    for p, line in prev.get('qtfont', {}).items():
+        if os.path.isfile(p):
+            text = open(p).read()
+            open(p, 'w').write(QT_FONT.sub(lambda m: line, text, count=1))
+
 def gs(*args):
     env = dict(os.environ)
     if 'user-theme' in args[1] and UT:
@@ -230,6 +256,7 @@ def apply():
         prev['ghostty'] = old
         json.dump(prev, open(saved, 'w'), indent=1)
     kvantum_apply(prev)
+    qt_font_apply(prev)
     blur_apply(prev)
     json.dump(prev, open(saved, 'w'), indent=1)
     # libadwaita ignores gtk-theme, so load the theme from the user stylesheet
@@ -257,6 +284,7 @@ def revert():
     if 'ghostty' in prev:
         ghostty_theme(prev['ghostty'])
     kvantum_revert(prev)
+    qt_font_revert(prev)
     blur_revert(prev)
     for s, k, v in prev['keys']:
         gs('set', s, k, v.strip("'"))
