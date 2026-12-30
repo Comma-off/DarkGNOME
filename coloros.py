@@ -86,6 +86,8 @@ BLUR_APPS = [f'org.gnome.{n}' for n in ['Nautilus', 'Settings', 'Software', 'Tex
 BLUR_RADIUS = 80            # higher = blurrier (Blur my Shell's default is 30)
 
 DOCK_BLUR_RADIUS = 110      # the dock gets a bit more
+# dock colour (red, green, blue, opacity): a shade darker than the icon tiles
+DOCK_TINT = (0.80, 0.82, 0.86, 0.50) if LIGHT else (0.09, 0.10, 0.12, 0.50)
 
 def pipeline(name, effects):
     return f"'{name}': {{'name': <'{name}'>, 'effects': <[{', '.join(effects)}]>}}"
@@ -97,7 +99,7 @@ def kawase(tag, radius=BLUR_RADIUS):
 OWN_PIPELINES = [
     pipeline('pipeline_coloros', [kawase('coloros')]),
     pipeline('pipeline_coloros_dock', [kawase('coloros_dock', DOCK_BLUR_RADIUS),
-        "<{'type': <'color'>, 'id': <'effect_coloros_tint'>, 'params': <{'color': <" + ('(0.78, 0.80, 0.86, 0.35)' if LIGHT else '(0.12, 0.12, 0.13, 0.35)') + ">}>}>"]),
+        "<{'type': <'color'>, 'id': <'effect_coloros_tint'>, 'params': <{'color': <" + str(DOCK_TINT) + ">}>}>"]),
 ]
 
 BLUR = {
@@ -105,6 +107,7 @@ BLUR = {
     'panel/pipeline': "'pipeline_default'",
     'dash-to-dock/blur': 'true', 'dash-to-dock/static-blur': 'false', 'dash-to-dock/override-background': 'true',
     'dash-to-dock/pipeline': "'pipeline_dock'",
+    'dash-to-dock/pipeline-auto-mode': 'false',     # or it ignores our pipeline
     'overview/blur': 'true', 'overview/pipeline': "'pipeline_default'",
     'appfolder/blur': 'true', 'appfolder/pipeline': "'pipeline_default'",
     'popup/blur': 'true', 'popup/static-blur': 'false', 'popup/override-background': 'true',
