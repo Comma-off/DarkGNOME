@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 comma
-"""coloros.py build|apply [dark|light]  |  toggle  |  revert  |  font <OPPO_Sans zip path>"""
+"""coloros.py build|apply [dark|light]  |  toggle  |  calendar  |  revert  |  font <OPPO_Sans zip path>"""
 import glob, json, os, re, shutil, subprocess, sys, time, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser('~')
-if sys.argv[1:] == ['toggle']:      # apply whichever variant is not loaded now
+if sys.argv[1:] in (['toggle'], ['calendar']):      # depend on the variant loaded now
     css = f'{HOME}/.config/gtk-4.0/gtk.css'
     now_light = os.path.isfile(css) and 'ColorOS-Light' in open(css).read()
-    sys.argv[1:] = ['apply', 'dark' if now_light else 'light']
+    if sys.argv[1] == 'toggle':
+        sys.argv[1:] = ['apply', 'dark' if now_light else 'light']
+    else:
+        os.environ['COLOROS_VARIANT'] = 'light' if now_light else 'dark'
 if len(sys.argv) > 2 and sys.argv[1] in ('build', 'apply'):
     os.environ['COLOROS_VARIANT'] = sys.argv[2]        # the builders read it too
 from variant import LIGHT, NAME, recolour
@@ -85,8 +88,8 @@ SIDEBAR_APPS = ['org.gnome.Nautilus']     # apps whose sidebar theme/gtk4.css le
 BLUR_RADIUS = 80            # higher = blurrier (Blur my Shell's default is 30)
 
 DOCK_BLUR_RADIUS = 110      # the dock gets a bit more
-# dock colour (red, green, blue, opacity): a shade darker than the icon tiles
-DOCK_TINT = (0.80, 0.82, 0.86, 0.50) if LIGHT else (0.09, 0.10, 0.12, 0.50)
+# dock colour (red, green, blue, opacity): lighter than the dark tiles, darker than the light ones
+DOCK_TINT = (0.80, 0.82, 0.86, 0.34) if LIGHT else (0.18, 0.19, 0.23, 0.40)
 
 def pipeline(name, effects):
     return f"'{name}': {{'name': <'{name}'>, 'effects': <[{', '.join(effects)}]>}}"
@@ -240,6 +243,88 @@ def build():
     subprocess.run([sys.executable, f'{HERE}/build_kvantum.py'], check=True)
     subprocess.run(['gtk-update-icon-cache', '-f', f'{HOME}/.local/share/icons/{NAME}'], capture_output=True)
 
+FLATPAK = f'{HOME}/.local/share/flatpak/overrides/global'
+FLATPAK_DIRS = ['xdg-config/gtk-3.0', 'xdg-config/gtk-4.0', '~/.themes']
+
+def flatpak_apply(prev):
+    """Let sandboxed apps read the theme (read-only, and only what they can't read yet)."""
+    if not shutil.which('flatpak'):
+        return
+    old = open(FLATPAK).read() if os.path.isfile(FLATPAK) else None
+    found = re.search(r'^filesystems=(.*)$', old or '', re.M)
+    have = {g.split(':')[0] for g in found[1].split(';')} if found else set()
+    missing = [f'--filesystem={d}:ro' for d in FLATPAK_DIRS if d not in have]
+    if missing:
+        prev.setdefault('flatpak', old)
+        subprocess.run(['flatpak', 'override', '--user', *missing], check=True)
+
+def flatpak_revert(prev):
+    if 'flatpak' not in prev:
+        return
+    if prev['flatpak'] is not None:
+        open(FLATPAK, 'w').write(prev['flatpak'])
+    elif os.path.isfile(FLATPAK):
+        os.remove(FLATPAK)
+
+def restart_software():
+    """GNOME Software idles in the background and keeps the old theme until restarted."""
+    if subprocess.run(['pgrep', '-x', 'gnome-software'], capture_output=True).returncode:
+        return
+    subprocess.run(['gnome-software', '--quit'], capture_output=True)
+    time.sleep(2)
+    # let D-Bus start it again, so it gets the session's environment rather than ours
+    subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.freedesktop.DBus',
+                    '--object-path', '/org/freedesktop/DBus', '--method',
+                    'org.freedesktop.DBus.StartServiceByName', 'org.gnome.Software', '0'], capture_output=True)
+
+CAL_ENTRY = f'{HOME}/.local/share/applications/org.gnome.Calendar.desktop'
+CAL_ICONS = f'{HOME}/.local/share/coloros-theme'
+UNITS = f'{HOME}/.config/systemd/user'
+MARK = 'X-ColorOS-Calendar=true'
+
+def calendar_update():
+    """Point Calendar's launcher at an icon showing today's date."""
+    mine = os.path.isfile(CAL_ENTRY) and MARK in open(CAL_ENTRY).read()
+    source = CAL_ENTRY if os.path.isfile(CAL_ENTRY) else '/usr/share/applications/org.gnome.Calendar.desktop'
+    if not os.path.isfile(source):
+        return
+    saved = f'{STATE}/previous.json'
+    if os.path.isfile(saved):
+        prev = json.load(open(saved))
+        if not mine:
+            prev.setdefault('calendar', open(CAL_ENTRY).read() if os.path.isfile(CAL_ENTRY) else None)
+            json.dump(prev, open(saved, 'w'), indent=1)
+    from build_icons import today_calendar
+    text = open(source).read().replace(MARK + '\n', '')
+    text = re.sub(r'^Icon=.*$', f'Icon={today_calendar(CAL_ICONS)}', text, count=1, flags=re.M)
+    text = text.replace('[Desktop Entry]\n', f'[Desktop Entry]\n{MARK}\n', 1)
+    os.makedirs(os.path.dirname(CAL_ENTRY), exist_ok=True)
+    open(CAL_ENTRY, 'w').write(text)
+
+def calendar_timer():
+    """A user timer that redraws the date after midnight and at login."""
+    os.makedirs(UNITS, exist_ok=True)
+    open(f'{UNITS}/coloros-calendar.service', 'w').write(
+        '[Unit]\nDescription=Redraw the ColorOS Calendar icon\n\n[Service]\nType=oneshot\n'
+        f'ExecStart=/usr/bin/python3 -B "{HERE}/coloros.py" calendar\n')
+    open(f'{UNITS}/coloros-calendar.timer', 'w').write(
+        '[Unit]\nDescription=Daily ColorOS Calendar icon\n\n[Timer]\nOnCalendar=daily\n'
+        'OnStartupSec=30\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n')
+    subprocess.run(['systemctl', '--user', 'daemon-reload'], check=True)
+    subprocess.run(['systemctl', '--user', 'enable', '--now', 'coloros-calendar.timer'], check=True, capture_output=True)
+
+def calendar_revert(prev):
+    if os.path.isfile(f'{UNITS}/coloros-calendar.timer'):
+        subprocess.run(['systemctl', '--user', 'disable', '--now', 'coloros-calendar.timer'], capture_output=True)
+        for unit in ('timer', 'service'):
+            os.remove(f'{UNITS}/coloros-calendar.{unit}')
+        subprocess.run(['systemctl', '--user', 'daemon-reload'], check=True)
+    if 'calendar' in prev:
+        if prev['calendar'] is not None:
+            open(CAL_ENTRY, 'w').write(prev['calendar'])
+        elif os.path.isfile(CAL_ENTRY):
+            os.remove(CAL_ENTRY)
+
 def reload_dock():
     """Restart Dash to Dock (if it is on) so it redraws its icons."""
     dock = 'dash-to-dock@micxgx.gmail.com'
@@ -285,6 +370,7 @@ def apply():
     kvantum_apply(prev)
     qt_font_apply(prev)
     blur_apply(prev)
+    flatpak_apply(prev)
     json.dump(prev, open(saved, 'w'), indent=1)
     # libadwaita ignores gtk-theme, so load the theme from the user stylesheet
     for p, v in zip(GTK, ('4', '3')):
@@ -298,7 +384,10 @@ def apply():
             gs('set', s, k, 'hicolor')
             time.sleep(1)
         gs('set', s, k, v)
+    calendar_update()
+    calendar_timer()
     reload_dock()
+    restart_software()
 
 def revert():
     saved = f'{STATE}/previous.json'
@@ -313,16 +402,21 @@ def revert():
     kvantum_revert(prev)
     qt_font_revert(prev)
     blur_revert(prev)
+    flatpak_revert(prev)
+    calendar_revert(prev)
     if os.path.isfile(LAUNCHER):
         os.remove(LAUNCHER)
     for s, k, v in prev['keys']:
         gs('set', s, k, v.strip("'"))
+    restart_software()
     os.remove(saved)
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'font' and len(sys.argv) == 3:
         sys.exit(font(sys.argv[2]))
+    if cmd == 'calendar':
+        sys.exit(calendar_update())
     if cmd not in ('build', 'apply', 'revert') or sys.argv[2:] not in ([], ['dark'], ['light']):
         sys.exit(__doc__)
     {'build': build, 'apply': apply, 'revert': revert}[cmd]()

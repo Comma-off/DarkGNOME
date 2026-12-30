@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma --><defs><linearGradient id="g21" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8eaee"/></linearGradient></defs><rect x="96" y="96" width="320" height="320" rx="64" fill="url(#g21)"/><defs><linearGradient id="g22" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd43d"/><stop offset="1" stop-color="#ffae12"/></linearGradient></defs><path d="M96 160 q0-64 64-64 h192 q64 0 64 64 v24 H96 Z" fill="url(#g22)"/><path d="M160 250 H352 M160 310 H352 M160 370 H270" fill="none" stroke="#22242a" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma -->
+<!-- full-tile artwork: #101114 is the paper, #ffffff the ink; light mode swaps them -->
+<rect width="512" height="512" fill="#101114"/>
+<rect width="512" height="132" fill="#ffbf1f"/>
+<path d="M112 216 H400 M112 290 H400 M112 364 H400 M112 434 H288" fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round"/>
+</svg>

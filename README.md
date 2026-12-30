@@ -31,7 +31,7 @@ Made on Fedora with GNOME 51.
     ./coloros.py revert   # restore what you had before
 
 `apply` replaces your `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` and changes GNOME, Ghostty,
-Kvantum, qt5ct/qt6ct (font) and Blur my Shell settings. The previous values are saved first and `revert` restores them.
+Kvantum, qt5ct/qt6ct (font) and Blur my Shell settings. Flatpak apps get read-only access to the theme folders, and GNOME Software is restarted so it picks the theme up. A systemd user timer (`coloros-calendar`) redraws the Calendar icon with today's date. The previous values are saved first and `revert` restores them.
 
 ### Font (optional)
 

@@ -3,7 +3,7 @@
 # Copyright (C) 2026 comma
 """Build the ColorOS-Dark icon theme from each installed app's own icon.
 Re-run after installing apps. Tweak the tables below and re-run to change looks."""
-import configparser, glob, io, os, re
+import configparser, datetime, glob, io, os, re
 import numpy as np
 import gi
 gi.require_version('Gtk', '4.0'); gi.require_version('GdkPixbuf', '2.0')
@@ -18,7 +18,7 @@ S = 512                      # master size
 SIZES = [16, 24, 32, 48, 64, 96, 128, 256, 512]
 
 # --- look ---------------------------------------------------------------
-BG_COLOUR = (231, 234, 241) if LIGHT else (38, 40, 46)
+BG_COLOUR = (231, 234, 241) if LIGHT else (17, 18, 22)
 FLAT_COLOURS = 8             # colours kept in an app's own artwork
 KEEP_GRADIENTS = {'a'}       # Antigravity's hard-edged rainbow bands
 CORNER = 0.24                # corner radius as a share of the tile; 0.5 = circle
@@ -77,6 +77,8 @@ LIGHT_TILES = {
     'filezilla': ((240, 58, 70), '#f03a46'),
 }
 DISCORD_TILE = (88, 101, 242)
+# drawings that fill the tile: black paper with white ink, the reverse in light mode
+PAPER = {'org.gnome.Calendar', 'org.gnome.TextEditor'}
 OUTLINE = 100                 # strength of the dark edge on light icons, of 255
 
 def tile_bg(colour):
@@ -155,10 +157,14 @@ def compose(glyph):
 def flat_svg(path):
     """A drawing with every gradient replaced by the average of its colours."""
     svg = open(path).read()
+    today = datetime.date.today()               # for the Calendar icon
+    svg = svg.replace('{weekday}', today.strftime('%a').upper()).replace('{day}', str(today.day))
     bg, inked = BG_COLOUR, None
     tile = LIGHT and LIGHT_TILES.get(os.path.basename(path)[:-4])
     if tile:
         bg, inked = tile
+    if LIGHT and os.path.basename(path)[:-4] in PAPER:
+        svg = svg.replace('#ffffff', '#17181c').replace('#101114', '#fbfbfd')
     if inked:                                   # this colour turns white on its tile
         svg = svg.replace(inked, '#ffffff')
     svg = svg.replace('#26282e', '#%02x%02x%02x' % bg)          # cut-outs match the tile
@@ -275,6 +281,16 @@ def save(im, context, name):
         d = f'{OUT}/{s}x{s}/{context}'
         os.makedirs(d, exist_ok=True)
         im.resize((s, s), Image.LANCZOS).save(f'{d}/{name}.png')
+
+def today_calendar(folder):
+    """Today's Calendar icon as one file; the date is in its name so GNOME notices the change."""
+    os.makedirs(folder, exist_ok=True)
+    path = f'{folder}/calendar-{datetime.date.today():%Y%m%d}-{NAME}.png'
+    outlined(render('org.gnome.Calendar', None)).save(path)
+    for old in glob.glob(f'{folder}/calendar-*.png'):
+        if old != path:
+            os.remove(old)
+    return path
 
 # --- folders ------------------------------------------------------------
 FOLDERS = {'folder': None, 'folder-documents': 'folder-documents-symbolic',

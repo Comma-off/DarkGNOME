@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma --><defs><linearGradient id="g6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e8ed"/></linearGradient></defs><rect x="92" y="92" width="328" height="328" rx="66" fill="url(#g6)"/><defs><linearGradient id="g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a55"/><stop offset="1" stop-color="#e81f3b"/></linearGradient></defs><path d="M92 158 q0-66 66-66 h196 q66 0 66 66 v30 H92 Z" fill="url(#g7)"/><text x="256" y="362" font-family="Inter, Google Sans, sans-serif" font-size="172" font-weight="700" text-anchor="middle" fill="#17181c">17</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><!-- SPDX-License-Identifier: GPL-2.0-or-later | Copyright (C) 2026 comma -->
+<!-- full-tile artwork: #101114 is the paper, #ffffff the ink; light mode swaps them -->
+<rect width="512" height="512" fill="#101114"/>
+<rect width="512" height="156" fill="#f0364a"/>
+<text x="256" y="120" font-size="78" font-weight="600" letter-spacing="6" font-family="'OPPO Sans 4.0', Inter, sans-serif" text-anchor="middle" fill="#fefefe">{weekday}</text>
+<text x="256" y="420" font-size="250" font-weight="700" font-family="'OPPO Sans 4.0', Inter, sans-serif" text-anchor="middle" fill="#ffffff">{day}</text>
+</svg>
