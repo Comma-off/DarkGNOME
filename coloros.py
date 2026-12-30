@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 comma
-"""coloros.py build | apply | revert | font <OPPO_Sans zip>"""
+"""coloros.py build|apply [dark|light]  |  toggle  |  revert  |  font <OPPO_Sans zip>"""
 import glob, json, os, re, shutil, subprocess, sys, time, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser('~')
-NAME = 'ColorOS-Dark'
+if sys.argv[1:] == ['toggle']:      # apply whichever variant is not loaded now
+    css = f'{HOME}/.config/gtk-4.0/gtk.css'
+    now_light = os.path.isfile(css) and 'ColorOS-Light' in open(css).read()
+    sys.argv[1:] = ['apply', 'dark' if now_light else 'light']
+if len(sys.argv) > 2 and sys.argv[1] in ('build', 'apply'):
+    os.environ['COLOROS_VARIANT'] = sys.argv[2]        # the builders read it too
+from variant import LIGHT, NAME, recolour
 THEME = f'{HOME}/.themes/{NAME}'
 STATE = f'{HOME}/.local/state/coloros-theme'
 GTK = [f'{HOME}/.config/gtk-4.0/gtk.css', f'{HOME}/.config/gtk-3.0/gtk.css']
@@ -15,6 +21,7 @@ UT = [p for p in (f'{HOME}/.local/share/gnome-shell/extensions/user-theme@gnome-
 KEYS = [('org.gnome.desktop.interface', 'gtk-theme', NAME),
         ('org.gnome.desktop.interface', 'icon-theme', NAME),
         ('org.gnome.desktop.interface', 'accent-color', 'blue'),
+        ('org.gnome.desktop.interface', 'color-scheme', 'prefer-light' if LIGHT else 'prefer-dark'),
         ('org.gnome.desktop.interface', 'cursor-theme', 'ColorOS-Cursor'),
         ('org.gnome.desktop.background', 'picture-uri', f'file://{HOME}/.local/share/backgrounds/{NAME}.png'),
         ('org.gnome.desktop.background', 'picture-uri-dark', f'file://{HOME}/.local/share/backgrounds/{NAME}.png'),
@@ -85,12 +92,12 @@ def pipeline(name, effects):
 
 def kawase(tag, radius=BLUR_RADIUS):
     return (f"<{{'type': <'dual_kawase_blur'>, 'id': <'effect_{tag}'>, "
-            f"'params': <{{'unscaled_radius': <{radius}>, 'brightness': <0.65>}}>}}>")
+            f"'params': <{{'unscaled_radius': <{radius}>, 'brightness': <{1.0 if LIGHT else 0.65}>}}>}}>")
 
 OWN_PIPELINES = [
     pipeline('pipeline_coloros', [kawase('coloros')]),
     pipeline('pipeline_coloros_dock', [kawase('coloros_dock', DOCK_BLUR_RADIUS),
-        "<{'type': <'color'>, 'id': <'effect_coloros_tint'>, 'params': <{'color': <(0.12, 0.12, 0.13, 0.35)>}>}>"]),
+        "<{'type': <'color'>, 'id': <'effect_coloros_tint'>, 'params': <{'color': <" + ('(0.78, 0.80, 0.86, 0.35)' if LIGHT else '(0.12, 0.12, 0.13, 0.35)') + ">}>}>"]),
 ]
 
 BLUR = {
@@ -111,6 +118,9 @@ BLUR = {
     'applications/blur-menus': 'false', 'applications/pipeline': "'pipeline_default'",
     'applications/pipeline-auto-mode': 'false',
     'lockscreen/pipeline': "'pipeline_default'",
+    # Blur my Shell's own tint: 0 light, 1 dark
+    'popup/style-popup': '0' if LIGHT else '1', 'dash-to-dock/style-dash-to-dock': '0' if LIGHT else '1',
+    'overview/style-components': '0' if LIGHT else '1', 'appfolder/style-dialogs': '0' if LIGHT else '1',
 }
 
 def dconf(*args):
@@ -209,13 +219,14 @@ def build():
     for d in ('gnome-shell', 'gtk-3.0', 'gtk-4.0'):
         os.makedirs(f'{THEME}/{d}', exist_ok=True)
     base = subprocess.run(['gresource', 'extract', '/usr/share/gnome-shell/gnome-shell-theme.gresource',
-                           '/org/gnome/shell/theme/gnome-shell-dark.css'],
+                           f'/org/gnome/shell/theme/gnome-shell-{"light" if LIGHT else "dark"}.css'],
                           check=True, capture_output=True, text=True).stdout
     open(f'{THEME}/gnome-shell/gnome-shell.css', 'w').write(
-        base + open(f'{HERE}/theme/gnome-shell-coloros.css').read())
+        base + recolour(open(f'{HERE}/theme/gnome-shell-coloros.css').read())
+        + ('\n#panel, #panel .panel-button { color: #1c1d22; }\n' if LIGHT else ''))
     for v, src in (('3', 'gtk3.css'), ('4', 'gtk4.css')):
         for f in ('gtk.css', 'gtk-dark.css'):
-            shutil.copy(f'{HERE}/theme/{src}', f'{THEME}/gtk-{v}.0/{f}')
+            open(f'{THEME}/gtk-{v}.0/{f}', 'w').write(recolour(open(f'{HERE}/theme/{src}').read()))
     os.makedirs(f'{HOME}/.config/ghostty/themes', exist_ok=True)
     shutil.copy(f'{HERE}/ghostty/{NAME}', f'{HOME}/.config/ghostty/themes/{NAME}')
     open(f'{THEME}/index.theme', 'w').write(
@@ -232,14 +243,27 @@ def reload_dock():
     on = subprocess.run(['gnome-extensions', 'list', '--enabled'], capture_output=True, text=True).stdout.split()
     if dock not in on:
         return
-    time.sleep(5)
+    time.sleep(1.5)
     subprocess.run(['gnome-extensions', 'disable', dock], check=True)
     try:
-        time.sleep(3)
+        time.sleep(0.5)
     finally:                        # never leave the dock switched off
         subprocess.run(['gnome-extensions', 'enable', dock], check=True)
 
+LAUNCHER = f'{HOME}/.local/share/applications/coloros-toggle.desktop'
+
+def launcher():
+    """An app-grid entry that flips between light and dark."""
+    os.makedirs(os.path.dirname(LAUNCHER), exist_ok=True)
+    open(LAUNCHER, 'w').write('[Desktop Entry]\nType=Application\nName=ColorOS Light/Dark\n'
+                              'Comment=Switch the ColorOS theme between light and dark\n'
+                              f'Exec=python3 -B "{HERE}/coloros.py" toggle\n'
+                              'Icon=org.gnome.Settings\nCategories=Settings;\n')
+
 def apply():
+    if not os.path.isdir(f'{HOME}/.local/share/icons/{NAME}') or not os.path.isdir(THEME):
+        build()
+    launcher()
     os.makedirs(STATE, exist_ok=True)
     saved = f'{STATE}/previous.json'
     if not os.path.exists(saved):          # only the first time, so revert stays correct
@@ -267,9 +291,9 @@ def apply():
         if k in ('name', 'cursor-theme'):
             gs('set', s, k, '')            # force a reload on re-apply
         if k == 'icon-theme':
-            # reload through a real theme, with a long pause, or the dock keeps old images
+            # reload through a real theme, with a pause, or the dock keeps old images
             gs('set', s, k, 'hicolor')
-            time.sleep(5)
+            time.sleep(1)
         gs('set', s, k, v)
     reload_dock()
 
@@ -286,6 +310,8 @@ def revert():
     kvantum_revert(prev)
     qt_font_revert(prev)
     blur_revert(prev)
+    if os.path.isfile(LAUNCHER):
+        os.remove(LAUNCHER)
     for s, k, v in prev['keys']:
         gs('set', s, k, v.strip("'"))
     os.remove(saved)
@@ -294,6 +320,6 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'font' and len(sys.argv) == 3:
         sys.exit(font(sys.argv[2]))
-    if cmd not in ('build', 'apply', 'revert'):
+    if cmd not in ('build', 'apply', 'revert') or sys.argv[2:] not in ([], ['dark'], ['light']):
         sys.exit(__doc__)
     {'build': build, 'apply': apply, 'revert': revert}[cmd]()

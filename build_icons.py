@@ -8,16 +8,17 @@ import numpy as np
 import gi
 gi.require_version('Gtk', '4.0'); gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, GdkPixbuf
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageOps, ImageEnhance, ImageFilter
 from build_files import file_icons, trash
+from variant import LIGHT, NAME
 
 HOME = os.path.expanduser('~')
-OUT = os.environ.get('OUT', HOME + '/.local/share/icons/ColorOS-Dark')
+OUT = os.environ.get('OUT', f'{HOME}/.local/share/icons/{NAME}')
 S = 512                      # master size
 SIZES = [16, 24, 32, 48, 64, 96, 128, 256, 512]
 
 # --- look ---------------------------------------------------------------
-BG_COLOUR = (38, 40, 46)
+BG_COLOUR = (231, 234, 241) if LIGHT else (38, 40, 46)
 FLAT_COLOURS = 8             # colours kept in an app's own artwork
 KEEP_GRADIENTS = {'a'}       # Antigravity's hard-edged rainbow bands
 CORNER = 0.24                # corner radius as a share of the tile; 0.5 = circle
@@ -63,6 +64,52 @@ def vgrad(top, bottom, size=S):
 BG = Image.new('RGBA', (S, S), BG_COLOUR + (255,))
 BG.putalpha(MASK)
 
+# Light variant: these apps get a coloured tile with a white logo instead of the pale one.
+# name: (tile colour, colour in our drawing that turns white, or None)
+LIGHT_TILES = {
+    'org.gnome.Settings': ((134, 140, 154), None),
+    'org.gnome.Snapshot': ((112, 118, 132), None),
+    'org.gnome.Calculator': ((74, 78, 90), None),
+    'org.gnome.clocks': ((43, 45, 52), None),
+    'org.gnome.Weather': ((52, 150, 245), None),
+    'com.mitchellh.ghostty': ((55, 84, 224), None),
+    'steam': ((27, 56, 104), '#2f8ef0'),
+    'filezilla': ((240, 58, 70), '#f03a46'),
+}
+DISCORD_TILE = (88, 101, 242)
+OUTLINE = 100                 # strength of the dark edge on light icons, of 255
+
+def tile_bg(colour):
+    im = Image.new('RGBA', (S, S), colour + (255,))
+    im.putalpha(MASK)
+    return im
+
+def outlined(im):
+    """Light variant only: a slight dark edge around the icon's own shape."""
+    if not LIGHT:
+        return im
+    alpha = im.getchannel('A')
+    k = max(im.size) / S
+    solid = alpha.point(lambda v: 255 if v > 128 else 0)
+    padded = ImageOps.expand(solid, 8, 0)                     # so edges at the border count too
+    inner = padded.filter(ImageFilter.MinFilter(2 * max(1, round(7 * k)) + 1))
+    ring = ImageChops.subtract(padded, inner).crop((8, 8, 8 + im.width, 8 + im.height))
+    edge = Image.new('RGBA', im.size, (30, 36, 58, 0))
+    edge.putalpha(ImageChops.multiply(ring, alpha).point(lambda v: v * OUTLINE // 255))
+    out = Image.alpha_composite(im, edge)
+    out.putalpha(alpha)
+    return out
+
+def on_tile(glyph, colour):
+    out = Image.alpha_composite(tile_bg(colour), shadowed(glyph))
+    out.putalpha(MASK)
+    return out
+
+def white(glyph):
+    out = Image.new('RGBA', glyph.size, (255, 255, 255, 255))
+    out.putalpha(glyph.getchannel('A'))
+    return out
+
 def load(path, size=1024):
     pb = GdkPixbuf.Pixbuf.new_from_file_at_size(path, size, size)
     ok, data = pb.save_to_bufferv('png', [], [])
@@ -90,14 +137,31 @@ def vivid(im):
     out.putalpha(alpha)
     return out
 
+def shadowed(glyph):
+    """Light variant only: a soft shadow so white shapes stay visible."""
+    if not LIGHT:
+        return glyph
+    soft = Image.new('RGBA', glyph.size, (30, 40, 70, 0))
+    soft.putalpha(glyph.getchannel('A').point(lambda v: v * 80 // 255))
+    under = Image.new('RGBA', glyph.size)
+    under.paste(soft, (0, 7))
+    return Image.alpha_composite(under.filter(ImageFilter.GaussianBlur(11)), glyph)
+
 def compose(glyph):
-    out = Image.alpha_composite(BG, vivid(glyph))
+    out = Image.alpha_composite(BG, shadowed(vivid(glyph)))
     out.putalpha(MASK)
     return out
 
 def flat_svg(path):
     """A drawing with every gradient replaced by the average of its colours."""
     svg = open(path).read()
+    bg, inked = BG_COLOUR, None
+    tile = LIGHT and LIGHT_TILES.get(os.path.basename(path)[:-4])
+    if tile:
+        bg, inked = tile
+    if inked:                                   # this colour turns white on its tile
+        svg = svg.replace(inked, '#ffffff')
+    svg = svg.replace('#26282e', '#%02x%02x%02x' % bg)          # cut-outs match the tile
     for gid, body in re.findall(r'<linearGradient id="([^"]+)"[^>]*>(.*?)</linearGradient>', svg, re.S):
         stops = re.findall(r'stop-color="#([0-9a-fA-F]{6})"', body)
         if gid in KEEP_GRADIENTS or not stops:
@@ -141,7 +205,10 @@ def extract_light(im, colours):
 def render(name, path):
     drawn = f'{DRAWN}/{name}.svg'
     if os.path.exists(drawn):
-        return compose(load_svg(flat_svg(drawn)))
+        art = load_svg(flat_svg(drawn))
+        if LIGHT and name in LIGHT_TILES:
+            return on_tile(vivid(art), LIGHT_TILES[name][0])
+        return compose(art)
     im = load(path)
     if name in FULL:
         k = int(S * (1 - 2 * MARGIN) * FULL[name])
@@ -153,6 +220,10 @@ def render(name, path):
         return out
     tile = S * (1 - 2 * MARGIN)
     if name in EXTRACT:
+        if LIGHT:
+            top, bottom = EXTRACT[name]
+            glyph = white(fit(extract_light(im, EXTRACT[name]), int(tile * 0.66)))
+            return on_tile(centred(glyph), tuple((a + b) // 2 for a, b in zip(top, bottom)))
         return compose(centred(fit(extract_light(im, EXTRACT[name]), int(tile * 0.66))))
     return compose(centred(fit(flatten(im), int(tile * SCALE.get(name, GLYPH)))))
 
@@ -160,6 +231,8 @@ def discord():
     im = load(DISCORD_SRC)
     g = Image.new('RGBA', (1024, 1024), (88, 101, 242, 255))
     g.putalpha(im.getchannel('A'))
+    if LIGHT:
+        return on_tile(centred(fit(white(g), int(S * 0.68))), DISCORD_TILE)
     return compose(centred(fit(g, int(S * 0.68))))
 
 def app_sources():
@@ -197,6 +270,7 @@ def app_sources():
     return found
 
 def save(im, context, name):
+    im = outlined(im)
     for s in SIZES:
         d = f'{OUT}/{s}x{s}/{context}'
         os.makedirs(d, exist_ok=True)
@@ -249,16 +323,16 @@ def main():
     for n in DISCORD_NAMES:
         save(d, 'apps', n)
     for n, emblem in FOLDERS.items():
-        save(vivid(folder(emblem)), 'places', n)
+        save(shadowed(vivid(folder(emblem))), 'places', n)
     for n, full in (('user-trash', False), ('user-trash-full', True)):
-        save(vivid(load_svg(trash(full))), 'places', n)
+        save(shadowed(vivid(load_svg(trash(full)))), 'places', n)
     for drawing, names in file_icons():
-        im = vivid(load_svg(drawing))
+        im = shadowed(vivid(load_svg(drawing)))
         for n in names:
             save(im, 'mimetypes', n)
 
     dirs = [f'{s}x{s}/{c}' for s in SIZES for c in ('apps', 'places', 'mimetypes')]
-    text = ['[Icon Theme]', 'Name=ColorOS-Dark', 'Comment=ColorOS-style dark squircle icons',
+    text = ['[Icon Theme]', f'Name={NAME}', 'Comment=ColorOS-style rounded-square icons',
             'Inherits=MoreWaita,Adwaita,hicolor', 'Directories=' + ','.join(dirs), '']
     for s in SIZES:
         for c, ctx in (('apps', 'Applications'), ('places', 'Places'), ('mimetypes', 'MimeTypes')):

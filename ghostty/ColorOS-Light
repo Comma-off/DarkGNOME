@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 comma
+background = #ffffff
+foreground = #1c1d22
+cursor-color = #2f6fe8
+cursor-text = #ffffff
+selection-background = #cfe0ff
+selection-foreground = #1c1d22
+split-divider-color = #d9dce4
+palette = 0=#2a2b31
+palette = 1=#d92d3a
+palette = 2=#148a4a
+palette = 3=#a86f00
+palette = 4=#1f5fd6
+palette = 5=#8440d6
+palette = 6=#0d8088
+palette = 7=#6b6f7b
+palette = 8=#8b8f99
+palette = 9=#ef4a55
+palette = 10=#1ba65c
+palette = 11=#c58400
+palette = 12=#3d7eff
+palette = 13=#9d5cf0
+palette = 14=#12a0aa
+palette = 15=#44474f

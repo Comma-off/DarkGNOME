@@ -25,7 +25,9 @@ Made on Fedora with GNOME 51.
 ## Use
 
     ./coloros.py build    # generate theme, icons, cursor, wallpaper (re-run after installing apps)
-    ./coloros.py apply    # switch to it
+    ./coloros.py apply    # switch to it (dark)
+    ./coloros.py apply light    # the light variant
+    ./coloros.py toggle   # flip light/dark (also the "ColorOS Light/Dark" app)
     ./coloros.py revert   # restore what you had before
 
 `apply` replaces your `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` and changes GNOME, Ghostty,

@@ -5,8 +5,9 @@
 import os
 import numpy as np
 from PIL import Image
+from variant import LIGHT, NAME
 
-OUT = os.environ.get('OUT', os.path.expanduser('~/.local/share/backgrounds/ColorOS-Dark.png'))
+OUT = os.environ.get('OUT', os.path.expanduser(f'~/.local/share/backgrounds/{NAME}.png'))
 W, H = 3440, 1440            # GNOME crops this to fit narrower screens
 SKY = ((8, 9, 13), (17, 20, 32))
 
@@ -17,6 +18,13 @@ WAVES = [
     dict(height=.81, swell=[(.12, .70, .72), (.035, 2.1, .25)], crest=(36, 168, 214), deep=(12, 40, 68)),
     dict(height=.93, swell=[(.08, 1.05, .30), (.02, 2.6, .80)], crest=(28, 52, 104), deep=(9, 14, 30)),
 ]
+
+SHADOW = .35
+if LIGHT:
+    SKY, SHADOW = ((246, 248, 253), (220, 230, 250)), .10
+    for wave, (crest, deep) in zip(WAVES, [((180, 164, 255), (224, 218, 255)), ((132, 176, 255), (206, 222, 255)),
+                                           ((128, 214, 244), (210, 240, 252)), ((168, 190, 240), (228, 235, 252))]):
+        wave.update(crest=crest, deep=deep)
 
 def main():
     x = np.linspace(0, 1, W)[None, :]
@@ -30,7 +38,7 @@ def main():
         colour = (np.array(wave['crest']) * (1 - shade[..., None])
                   + np.array(wave['deep']) * shade[..., None])
         # soft shadow cast upwards, then the wave itself with an anti-aliased edge
-        img *= 1 - .35 * np.exp(-np.clip(-depth, 0, None) / .035)[..., None]
+        img *= 1 - SHADOW * np.exp(-np.clip(-depth, 0, None) / .035)[..., None]
         cover = np.clip(depth * H / 1.5 + .5, 0, 1)[..., None]
         img = img * (1 - cover) + colour * cover
     img += np.random.default_rng(1).uniform(-.8, .8, (H, W, 1))     # no banding
